@@ -34,4 +34,12 @@ return [
     // رابط التقييم الفعلي (Google Maps / Booking ...). يجب أن يبدأ بـ https://
     'review_url' => env('HOTEL_REVIEW_URL'),
 
+    // حساب المدير الذي ينشئه AdminUserSeeder. كلمة المرور من .env فقط ولا تُكتب في الكود.
+    // إن لم تُضبط ADMIN_PASSWORD يولّد الـ seeder كلمة مرور عشوائية ويعرضها مرة واحدة.
+    'admin' => [
+        'name' => env('ADMIN_NAME', 'مدير النظام'),
+        'email' => env('ADMIN_EMAIL', 'admin@aljabrihotel.com'),
+        'password' => env('ADMIN_PASSWORD'),
+    ],
+
 ];

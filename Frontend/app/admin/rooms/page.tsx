@@ -1,20 +1,35 @@
 "use client";
 import { FormEvent,useCallback,useEffect,useMemo,useState } from "react";
+import QRCode from "qrcode";
 import { authHeaders,API_URL } from "../admin-auth";
 type Room={id:number;room_number:string;qr_token:string;room_type:string;status:string;qr_code:string|null};
 type RoomForm={room_number:string;room_type:string;status:string;qr_code:string};
 const fresh=():RoomForm=>({room_number:"",room_type:"مفردة",status:"متاحة",qr_code:""});
 // رابط QR يحمل الرمز السري للغرفة (qr_token) وليس رقمها؛ الباك إند يرفض أي رمز غير مطابق.
+// الصورة تُولَّد محليًا في المتصفح (مكتبة qrcode) فلا يُرسل الرمز السري لأي خدمة خارجية.
 function printQr(src:string,roomNumber:string){
  const frame=document.createElement("iframe");
  frame.setAttribute("aria-hidden","true");frame.style.cssText="position:fixed;width:0;height:0;border:0;right:0;bottom:0;visibility:hidden";
  const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
  frame.srcdoc=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>QR ${esc(roomNumber)}</title><style>@page{margin:12mm}body{margin:0;font-family:Tajawal,Arial,sans-serif;text-align:center;color:#234C45}main{padding-top:30mm}h1{font-size:22pt;margin:0 0 4mm}p{margin:0 0 8mm;font-size:12pt}img{width:70mm;height:70mm}</style></head><body><main><h1>فندق الجابري</h1><p>الغرفة ${esc(roomNumber)} — امسح الرمز لطلب الخدمات</p><img id="qr" src="${esc(src)}" alt=""></main></body></html>`;
  const cleanup=()=>window.setTimeout(()=>frame.remove(),1000);
- frame.onload=()=>{const win=frame.contentWindow,img=frame.contentDocument?.getElementById("qr") as HTMLImageElement|null;if(!win)return;const go=()=>{win.focus();win.addEventListener("afterprint",cleanup,{once:true});win.print();window.setTimeout(cleanup,60000)};if(!img||img.complete)go();else{img.onload=go;img.onerror=()=>{cleanup();alert("تعذر تحميل صورة رمز QR للطباعة. تحقق من الاتصال بالإنترنت.")}}};
+ frame.onload=()=>{const win=frame.contentWindow,img=frame.contentDocument?.getElementById("qr") as HTMLImageElement|null;if(!win)return;const go=()=>{win.focus();win.addEventListener("afterprint",cleanup,{once:true});win.print();window.setTimeout(cleanup,60000)};if(!img||img.complete)go();else{img.onload=go;img.onerror=()=>{cleanup();alert("تعذر تجهيز صورة رمز QR للطباعة.")}}};
  document.body.appendChild(frame);
 }
-function RoomQr({roomNumber,token,onRegenerate,busy}:{roomNumber:string;token:string;onRegenerate:()=>void;busy:boolean}){const [url,setUrl]=useState("");useEffect(()=>{setUrl(`${window.location.origin}/?token=${encodeURIComponent(token)}`)},[token]);if(!token)return <span>—</span>;if(!url)return <span>…</span>;const src=`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}`;return <div className="flex flex-col items-center gap-1"><img src={src} alt={`رمز QR للغرفة ${roomNumber}`} width={76} height={76}/><div className="flex gap-1"><a className="table-action" href={src} target="_blank" rel="noreferrer">عرض / تنزيل</a><button className="table-action" onClick={()=>printQr(src,roomNumber)}>طباعة</button><button className="table-action danger" disabled={busy} title="يُبطل رمز QR الحالي فورًا ويولّد رمزًا جديدًا" onClick={onRegenerate}>{busy?"…":"رمز جديد"}</button></div></div>}
+function RoomQr({roomNumber,token,onRegenerate,busy}:{roomNumber:string;token:string;onRegenerate:()=>void;busy:boolean}){
+ const [src,setSrc]=useState(""),[failed,setFailed]=useState(false);
+ useEffect(()=>{
+  if(!token){setSrc("");return}
+  let active=true;setSrc("");setFailed(false);
+  const url=`${window.location.origin}/?token=${encodeURIComponent(token)}`;
+  QRCode.toDataURL(url,{width:360,margin:1,errorCorrectionLevel:"M"}).then(d=>{if(active)setSrc(d)}).catch(()=>{if(active)setFailed(true)});
+  return()=>{active=false};
+ },[token]);
+ if(!token)return <span>—</span>;
+ if(failed)return <span>تعذر توليد الرمز</span>;
+ if(!src)return <span>…</span>;
+ return <div className="flex flex-col items-center gap-1"><img src={src} alt={`رمز QR للغرفة ${roomNumber}`} width={76} height={76}/><div className="flex gap-1"><a className="table-action" href={src} download={`room-${roomNumber}-qr.png`}>تنزيل</a><button className="table-action" onClick={()=>printQr(src,roomNumber)}>طباعة</button><button className="table-action danger" disabled={busy} title="يُبطل رمز QR الحالي فورًا ويولّد رمزًا جديدًا" onClick={onRegenerate}>{busy?"…":"رمز جديد"}</button></div></div>;
+}
 export default function RoomsPage(){
  const [rooms,setRooms]=useState<Room[]>([]),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [query,setQuery]=useState(""),[statusFilter,setStatusFilter]=useState("الكل"),[typeFilter,setTypeFilter]=useState("الكل");
