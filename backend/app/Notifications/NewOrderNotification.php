@@ -26,6 +26,7 @@ class NewOrderNotification extends Notification
             'order_number' => $this->order->order_number,
             'order_type' => $this->order->order_type,
             'room_id' => $this->order->room_id,
+            'room_number' => $this->order->room_number,
         ];
     }
 }

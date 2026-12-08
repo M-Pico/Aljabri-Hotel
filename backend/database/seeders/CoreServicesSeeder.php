@@ -42,5 +42,10 @@ class CoreServicesSeeder extends Seeder
                 );
             }
         }
+
+        // ترجمات الخدمات الأساسية للغات الواجهة (لا تُستبدل ترجمات أدخلها المدير)
+        $translations = require database_path('data/core_service_translations.php');
+        Service::whereNull('translations')->whereIn('name', array_keys($translations))->get()
+            ->each(fn (Service $service) => $service->update(['translations' => $translations[$service->name]]));
     }
 }

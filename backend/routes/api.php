@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -24,7 +23,8 @@ use App\Notifications\NewOrderNotification;
 // تسجيل الدخول
 // ======================================
 
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware('throttle:login');
 
 
 // ======================================
@@ -33,17 +33,47 @@ Route::post('/login', [AuthController::class, 'login']);
 
 Route::get('/services', [ServiceController::class, 'guestIndex']);
 
-// Public guest lookup: a room number is the QR identifier, and only that
-// room's orders are ever returned. No guest authentication or room listing.
-Route::get('/guest/rooms/{room_number}', function (string $room_number) {
-    $room = Room::where('room_number', $room_number)->firstOrFail();
-    return response()->json(['id' => $room->id, 'room_number' => $room->room_number]);
-});
+// الزائر يُعرَّف بالرمز السري للغرفة (qr_token) المطبوع في رمز QR،
+// وليس برقم الغرفة المكشوف. أي رمز غير مطابق يُرفض بـ 404.
+Route::middleware('throttle:guest-read')->group(function () {
 
-Route::get('/guest/orders', function (Request $request) {
-    $data = $request->validate(['room' => 'required|string|max:30']);
-    $room = Room::where('room_number', $data['room'])->firstOrFail();
-    return Order::where('room_id', $room->id)->with('room', 'items')->latest()->get();
+    Route::get('/guest/rooms/{token}', function (string $token) {
+        $room = Room::where('qr_token', $token)->firstOrFail();
+        return response()->json(['id' => $room->id, 'room_number' => $room->room_number]);
+    });
+
+    Route::get('/guest/orders', function (Request $request) {
+        $data = $request->validate(['token' => 'required|string|max:64']);
+        $room = Room::where('qr_token', $data['token'])->firstOrFail();
+        // items.service يضيف ترجمات اسم الخدمة لعرضها بلغة النزيل
+        return Order::where('room_id', $room->id)->with('items.service')->latest()->get();
+    });
+
+    // معلومات الإقامة لصفحة الواي فاي. القيم من config/hotel.php (ملف .env).
+    // بيانات الشبكة لا تُعاد إلا مع رمز غرفة صالح، حتى لا تُكشف لزوار الموقع من خارج الفندق.
+    Route::get('/hotel-info', function (Request $request) {
+        $data = $request->validate(['token' => 'nullable|string|max:64']);
+        $clean = fn ($value) => is_string($value) && trim($value) !== '' ? trim($value) : null;
+
+        $roomValid = !empty($data['token'])
+            && Room::where('qr_token', $data['token'])->exists();
+
+        $reviewUrl = $clean(config('hotel.review_url'));
+        if ($reviewUrl && !str_starts_with($reviewUrl, 'https://')) {
+            $reviewUrl = null;
+        }
+
+        return response()->json([
+            'wifi' => $roomValid ? [
+                'ssid' => $clean(config('hotel.wifi.ssid')),
+                'password' => $clean(config('hotel.wifi.password')),
+            ] : null,
+            'room_verified' => $roomValid,
+            'check_out_time' => $clean(config('hotel.check_out_time')),
+            'phones' => array_map($clean, (array) config('hotel.phones', [])),
+            'review_url' => $reviewUrl,
+        ]);
+    });
 });
 
 
@@ -54,21 +84,24 @@ Route::get('/guest/orders', function (Request $request) {
 Route::post('/orders', function (Request $request) {
 
     $data = $request->validate([
-        'room_id' => 'required_without:room_number|exists:rooms,id',
-        'room_number' => 'required_without:room_id|string|max:30|exists:rooms,room_number',
+        'token' => 'required|string|max:64',
         'order_type' => 'required|in:خدمات الغرف,المغسلة,الكافيه',
-        'notes' => 'nullable|string',
+        'notes' => 'nullable|string|max:1000',
         'items' => 'required|array|min:1',
         'items.*.service_id' => 'required|exists:services,id',
-        'items.*.quantity' => 'required|integer|min:1',
+        'items.*.quantity' => 'required|integer|min:1|max:50',
     ]);
 
-    return DB::transaction(function () use ($data) {
+    $room = Room::where('qr_token', $data['token'])->first();
 
-        $room = isset($data['room_id']) ? Room::findOrFail($data['room_id']) : Room::where('room_number', $data['room_number'])->firstOrFail();
+    abort_unless($room, 403, 'رمز الغرفة غير صالح');
+
+    return DB::transaction(function () use ($data, $room) {
+
         $order = Order::create([
             'room_id' => $room->id,
-            'order_number' => 'JH-' . now()->format('YmdHis') . random_int(10, 99),
+            'room_number' => $room->room_number,
+            'order_number' => Order::generateNumber(),
             'order_type' => $data['order_type'],
             'notes' => $data['notes'] ?? null,
             'status' => 'جديد',
@@ -103,7 +136,7 @@ Route::post('/orders', function (Request $request) {
             201
         );
     });
-});
+})->middleware('throttle:guest-orders');
 
 
 // ======================================
@@ -112,20 +145,30 @@ Route::post('/orders', function (Request $request) {
 
 Route::post('/contact', function (Request $request) {
 
+    // الغرفة تُربط من رمز QR (token) الموثّق فقط، وليس من room_id أو رقم يكتبه الزائر،
+    // حتى لا يُنسب أحد رسالته إلى غرفة أخرى.
     $data = $request->validate([
         'name' => 'required|string|max:150',
         'phone' => 'required|string|max:30',
         'email' => 'nullable|email',
         'subject' => 'required|string|max:200',
-        'message' => 'required|string',
-        'room_id' => 'nullable|exists:rooms,id',
+        'message' => 'required|string|max:5000',
+        'token' => 'nullable|string|max:64',
     ]);
 
-    return response()->json(
-        ContactMessage::create($data),
-        201
-    );
-});
+    $room = !empty($data['token'])
+        ? Room::where('qr_token', $data['token'])->first()
+        : null;
+
+    abort_if(!empty($data['token']) && !$room, 403, 'رمز الغرفة غير صالح');
+
+    $message = ContactMessage::create([
+        ...collect($data)->except('token')->all(),
+        'room_id' => $room?->id,
+    ]);
+
+    return response()->json($message->load('room:id,room_number'), 201);
+})->middleware('throttle:guest-orders');
 
 
 // ======================================
@@ -147,7 +190,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // عرض جميع التنبيهات
     Route::get('/notifications', function (Request $request) {
-        return $request->user()->notifications()->latest()->get();
+        // آخر 50 تنبيهًا تكفي للوحة الإدارة وتمنع تضخم الاستجابة مع الوقت
+        return $request->user()->notifications()->latest()->limit(50)->get();
     });
 
     // قراءة تنبيه محدد
@@ -194,6 +238,12 @@ Route::middleware('auth:sanctum')->group(function () {
         // individual service routes for the administration API.
         Route::apiResource('services', ServiceController::class)->except(['index']);
 
+        // عرض جميع الخدمات (المفعلة والمعطلة) للوحة التحكم
+        Route::get('/admin/services', [ServiceController::class, 'index']);
+
+        // إعادة توليد الرمز السري للغرفة (عند تسرّب رمز QR)
+        Route::post('/rooms/{room}/regenerate-token', [RoomController::class, 'regenerateToken']);
+
 
         // عرض جميع الطلبات
         Route::get('/orders', function () {
@@ -226,7 +276,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // رسائل التواصل
         Route::get('/messages', function () {
-            return ContactMessage::latest()->get();
+            return ContactMessage::with('room:id,room_number')->latest()->get();
         });
 
 
@@ -354,7 +404,7 @@ Route::middleware('auth:sanctum')->group(function () {
                 )
                 ->select(
                     'orders.order_number',
-                    'rooms.room_number',
+                    DB::raw('COALESCE(orders.room_number, rooms.room_number) as room_number'),
                     'orders.order_type',
                     'orders.status',
                     DB::raw('COALESCE(totals.total, 0) as total'),

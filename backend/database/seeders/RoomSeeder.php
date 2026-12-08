@@ -17,6 +17,7 @@ class RoomSeeder extends Seeder
                 'room_type' => $i <= 108 ? 'مفردة' : ($i <= 116 ? 'مزدوجة' : 'جناح'),
                 'status' => 'متاحة',
                 'qr_code' => null,
+                'qr_token' => \App\Models\Room::generateToken(),
                 'created_at' => now(),
                 'updated_at' => now(),
             ];
