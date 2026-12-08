@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&family=El+Messiri:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap');
 
 /*        globals.css: تنسيقات عامة تؤثر على الموقع كله     */
 
@@ -45,17 +45,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans);
-}
-
-
-/* الخطوط: Tajawal للنصوص، وEl Messiri لعناوين العربية، وPlayfair Display لعناوين اللغات اللاتينية. */
-:where(h1, h2, .font-display),
-:where(.admin-brand b, .dash-card h3, .settings-grid h3) {
-  font-family: "El Messiri", "Tajawal", serif;
-}
-html[dir="ltr"] :where(h1, h2, .font-display):not(:where(.admin-shell *, .admin-login *)) {
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: Arial, Helvetica, sans-serif;
 }
 
 .directional-arrow {

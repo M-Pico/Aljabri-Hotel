@@ -33,7 +33,7 @@ export default function Header() {
           <Image src="/logo-black.png" alt={t("common.logoAlt")} width={100} height={100} className="h-20 w-auto object-contain" />
         </Link>
 
-        <nav className="hidden items-center gap-8 text-lg font-bold text-[#234C45] md:flex">
+        <nav className="hidden items-center gap-8 font-[Verdana] text-lg font-bold text-[#234C45] md:flex">
           {navigation.map(({ path, label }) => <Link key={path} href={path} className="transition-colors duration-200 hover:text-[#A8B9A5]">{t(label)}</Link>)}
         </nav>
 
