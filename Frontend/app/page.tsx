@@ -1,37 +1,39 @@
 
 "use client";
 
-import { Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useLanguage } from "./components/LanguageProvider";
+import { useGuestRoom } from "./components/guest-room";
+import type { MessageKey } from "./i18n";
 
-const services = [
+const services: { number: string; title: MessageKey; description: MessageKey; image: string; href: string }[] = [
   {
     number: "01",
-    title: "خدمات الغرف",
-    description: "كل ما تحتاجونه لراحة أكبر أثناء إقامتكم.",
+    title: "service.rooms",
+    description: "home.roomsDesc",
     image: "/ser2.png",
     href: "/services/rooms",
   },
   {
     number: "02",
-    title: "خدمات المغسلة",
-    description: "خدمات الغسيل والكي بعناية واهتمام.",
+    title: "service.laundry",
+    description: "home.laundryDesc",
     image: "/ser1.png",
     href: "/services/laundry",
   },
   {
     number: "03",
-    title: "خدمات الكافيه",
-    description: "استمتعوا بمجموعة من المشروبات والمأكولات.",
+    title: "service.cafe",
+    description: "home.cafeDesc",
     image: "/ser3.png",
     href: "/services/cafe",
   },
 ];
 
-function HomePageContent() {
-    const searchParams = useSearchParams();
-  const roomNumber = searchParams.get("room");
+export default function HomePage() {
+  const { t } = useLanguage();
+  const room = useGuestRoom();
+  const roomNumber = room.status === "valid" ? room.roomNumber : "";
 
   return (
     <main className="bg-[#F7F4ED]">
@@ -52,20 +54,19 @@ function HomePageContent() {
           <div className="max-w-2xl text-start">
 
             <p className="mb-6 text-xs font-medium tracking-[4px] text-[#DDE5D8] md:text-sm">
-              مرحبًا بكم في فندق الجابري
+              {t("home.kicker")}
             </p>
 
             <h1 className="mb-7 text-4xl font-bold leading-relaxed text-white md:text-6xl">
-              إقامة مريحة
+              {t("home.heroTitle1")}
               <br />
-              وتجربة تستحق التميز
+              {t("home.heroTitle2")}
             </h1>
 
 
 
             <p className="mb-10 max-w-xl text-sm leading-9 text-white/85 md:text-base">
-              نحرص على توفير أجواء مريحة وخدمات متكاملة
-              لتكون إقامتكم معنا تجربة مليئة بالراحة والاهتمام.
+              {t("home.heroText")}
             </p>
 
             <div className="flex flex-wrap items-center gap-4">
@@ -73,14 +74,14 @@ function HomePageContent() {
                 href="/services"
                 className="inline-flex items-center gap-4 bg-white px-7 py-4 text-sm font-bold text-[#234C45] transition duration-300 hover:bg-[#E8DED0]"
               >
-                اكتشف خدماتنا
+                {t("home.exploreServices")}
                 <span className="directional-arrow">←</span>
               </Link>
 
               {roomNumber && (
                 <div className="inline-flex items-center gap-3 border border-white/70 bg-white/15 px-6.5 py-2.5 text-white backdrop-blur-sm">
                   <span className="text-sm font-medium text-white/85">
-                    رقم الغرفة
+                    {t("home.roomNumber")}
                   </span>
 
                   <span className="text-lg font-bold">
@@ -111,7 +112,7 @@ function HomePageContent() {
               </p>
 
               <h2 className="text-3xl font-bold text-[#234C45] md:text-4xl">
-                خدمات صُممت لراحتكم
+                {t("home.servicesTitle")}
               </h2>
             </div>
 
@@ -119,7 +120,7 @@ function HomePageContent() {
               href="/services"
               className="group inline-flex items-center gap-3 text-sm font-semibold text-[#234C45]"
             >
-              جميع الخدمات
+              {t("home.allServices")}
               <span className="directional-arrow">
                 ←
               </span>
@@ -130,7 +131,7 @@ function HomePageContent() {
             {services.map((service) => (
               <Link
                 key={service.number}
-                href={roomNumber ? `${service.href}?room=${encodeURIComponent(roomNumber)}` : service.href}
+                href={service.href}
                 className="group overflow-hidden border border-[#E8DED0] bg-[#F7F4ED]"
               >
                 <div className="relative h-64 overflow-hidden">
@@ -148,15 +149,15 @@ function HomePageContent() {
 
                 <div className="p-6">
                   <h3 className="mb-3 text-xl font-bold text-[#234C45]">
-                    {service.title}
+                    {t(service.title)}
                   </h3>
 
                   <p className="mb-6 text-sm leading-8 text-[#77766F]">
-                    {service.description}
+                    {t(service.description)}
                   </p>
 
                   <div className="flex items-center justify-between border-t border-[#E8DED0] pt-5 text-sm font-semibold text-[#234C45]">
-                    <span>اكتشف الخدمة</span>
+                    <span>{t("common.exploreService")}</span>
 
                     <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#A8B9A5] transition-all duration-300 group-hover:border-[#234C45] group-hover:bg-[#234C45] group-hover:text-white">
                       <span className="directional-arrow">←</span>
@@ -180,20 +181,19 @@ function HomePageContent() {
             </p>
 
             <h2 className="mb-4 text-2xl font-bold text-white md:text-3xl">
-              طلباتكم في مكان واحد
+              {t("home.ordersTitle")}
             </h2>
 
             <p className="max-w-xl text-sm leading-8 text-[#E8DED0]">
-              يمكنكم متابعة طلبات الخدمات المقدمة ومعرفة
-              حالتها وتفاصيلها بكل سهولة.
+              {t("home.ordersText")}
             </p>
           </div>
 
           <Link
-            href={roomNumber ? `/my-orders?room=${encodeURIComponent(roomNumber)}` : "/my-orders"}
+            href="/my-orders"
             className="group inline-flex shrink-0 items-center gap-5 border border-[#A8B9A5] px-8 py-4 text-sm font-semibold text-white transition duration-300 hover:bg-white hover:text-[#234C45]"
           >
-            متابعة طلباتي
+            {t("home.trackOrders")}
 
             <span className="directional-arrow">
               ←
@@ -204,12 +204,5 @@ function HomePageContent() {
       </section>
 
     </main>
-  );
-}
-export default function HomePage() {
-  return (
-    <Suspense fallback={<main className="min-h-screen bg-[#F7F4ED]" />}>
-      <HomePageContent />
-    </Suspense>
   );
 }

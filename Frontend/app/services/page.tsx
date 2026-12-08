@@ -1,52 +1,56 @@
+"use client";
 
 import Link from "next/link";
+import { useLanguage } from "../components/LanguageProvider";
+import type { MessageKey } from "../i18n";
 
-const services = [
+const services: { number: string; title: MessageKey; description: MessageKey; image: string; href: string }[] = [
     {
         number: "01",
-        title: "خدمات الغرف",
-        description: "نحرص على راحتكم من خلال خدمات التنظيف وتوفير المناشف والمستلزمات التي تحتاجونها.",
+        title: "service.rooms",
+        description: "services.roomsDesc",
         image: "ser2.png",
         href: "/services/rooms",
     },
     {
         number: "02",
-        title: "خدمات المغسلة",
-        description: "اعتنِ بأناقتك مع خدمات الغسيل والكي، واختر الخدمة والكمية المناسبة لك.",
+        title: "service.laundry",
+        description: "services.laundryDesc",
         image: "ser1.png",
         href: "/services/laundry",
     },
     {
         number: "03",
-        title: "خدمات الكافيه",
-        description: "استمتع بتجربة مميزة، وتصفح قائمة المشروبات والمأكولات المتوفرة لدينا.",
+        title: "service.cafe",
+        description: "services.cafeDesc",
         image: "ser3.png",
         href: "/services/cafe",
     },
     {
         number: "04",
-        title: "خدمات الواي فاي",
-        description: "ابقَ على اتصال طوال إقامتك من خلال شبكة الإنترنت الخاصة بالفندق.",
+        title: "service.wifi",
+        description: "services.wifiDesc",
         image: "ser4.png",
         href: "/services/wifi",
     },
     {
         number: "05",
-        title: "تقييم الإقامة",
-        description: "تجربتكم تعني لنا الكثير، شاركونا آراءكم وملاحظاتكم لتطوير خدماتنا.",
+        title: "service.review",
+        description: "services.reviewDesc",
         image: "ser5.png",
         href: "https://www.google.com/maps",
     },
     {
         number: "06",
-        title: "التواصل مع الاستقبال",
-        description: "فريق الاستقبال متاح لمساعدتكم والإجابة عن استفساراتكم بكل اهتمام.",
+        title: "service.reception",
+        description: "services.receptionDesc",
         image: "ser6.png",
         href: "/contact",
     },
 ];
 
 export default function ServicesPage() {
+    const { t } = useLanguage();
     return (
         <main className="min-h-screen bg-[#F7F4ED] px-5 py-16 md:px-10 md:py-20">
             <div className="mx-auto max-w-7xl">
@@ -56,18 +60,17 @@ export default function ServicesPage() {
                     <div className="mx-auto mb-5 flex items-center justify-center gap-3">
                         <span className="h-px w-12 bg-[#A8B9A5]" />
                         <span className="text-xs font-medium tracking-[3px] text-[#A8B9A5]">
-                            تجربة إقامة متكاملة
+                            {t("services.eyebrow")}
                         </span>
                         <span className="h-px w-12 bg-[#A8B9A5]" />
                     </div>
 
                     <h1 className="mb-5 text-4xl font-bold tracking-wide text-[#234C45] md:text-5xl">
-                        خدماتنا
+                        {t("nav.services")}
                     </h1>
 
                     <p className="mx-auto max-w-2xl text-sm leading-8 text-[#77766F] md:text-base">
-                        نهتم بأدق التفاصيل لنمنحكم إقامة أكثر راحة ورفاهية،
-                        مع مجموعة من الخدمات المصممة لتلبية احتياجاتكم بكل عناية.
+                        {t("services.intro")}
                     </p>
                 </div>
 
@@ -84,7 +87,7 @@ export default function ServicesPage() {
                                     className="h-full w-full bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
                                     style={{ backgroundImage: `url("${service.image}")` }}
                                     role="img"
-                                    aria-label={service.title}
+                                    aria-label={t(service.title)}
                                 />
                                 <div className="absolute inset-0 bg-black/5 transition-colors duration-500 group-hover:bg-black/15" />
                                 <span className="absolute bottom-5 end-5 text-sm font-medium tracking-widest text-white">
@@ -95,11 +98,11 @@ export default function ServicesPage() {
                             {/* تفاصيل الخدمة */}
                             <div className="p-6 md:p-7">
                                 <h2 className="mb-3 text-xl font-bold text-[#234C45]">
-                                    {service.title}
+                                    {t(service.title)}
                                 </h2>
 
                                 <p className="min-h-16 text-sm leading-8 text-[#77766F]">
-                                    {service.description}
+                                    {t(service.description)}
                                 </p>
 
                                 {/* زر اكتشاف الخدمة */}
@@ -108,7 +111,7 @@ export default function ServicesPage() {
                                         href={service.href}
                                         className="flex items-center justify-between text-sm font-semibold text-[#234C45] transition-colors duration-300 hover:text-[#A8B9A5]"
                                     >
-                                        <span>اكتشف الخدمة</span>
+                                        <span>{t("common.exploreService")}</span>
                                         <span className="directional-arrow flex h-9 w-9 items-center justify-center rounded-full border border-[#A8B9A5] text-lg transition-all duration-300 group-hover:bg-[#234C45] group-hover:text-white group-hover:border-[#234C45]">
                                             ←
                                         </span>
@@ -125,16 +128,16 @@ export default function ServicesPage() {
                         WE ARE HERE FOR YOU
                     </p>
                     <h2 className="mb-4 text-2xl font-bold text-white md:text-3xl">
-                        راحتكم أولويتنا
+                        {t("services.closingTitle")}
                     </h2>
                     <p className="mx-auto mb-8 max-w-xl text-sm leading-8 text-[#E8DED0]">
-                        لا تترددوا في التواصل معنا، فريقنا يسعد دائمًا بتقديم المساعدة لكم.
+                        {t("services.closingText")}
                     </p>
                     <Link
                         href="/contact"
                         className="inline-flex items-center gap-5 border border-[#A8B9A5] px-8 py-3 text-sm font-semibold text-white transition-all duration-300 hover:bg-white hover:text-[#234C45]"
                     >
-                        تواصل معنا
+                        {t("nav.contact")}
                         <span className="directional-arrow">←</span>
                     </Link>
                 </section>

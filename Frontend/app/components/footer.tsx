@@ -1,6 +1,9 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import CopyrightYear from "./CopyrightYear";
+import { useLanguage } from "./LanguageProvider";
 
 const hotelPhone = {
   label: "+966 50 000 0000",
@@ -69,41 +72,42 @@ function SocialIcon({ name }: { name: (typeof socialLinks)[number]["icon"] }) {
 }
 
 export default function Footer() {
+  const { t } = useLanguage();
   return (
     <footer className="bg-[#234C45] text-white">
       <div className="mx-auto grid w-full max-w-[1320px] grid-cols-1 gap-10 px-6 py-12 sm:grid-cols-2 sm:px-10 lg:px-12 xl:grid-cols-4 xl:gap-8 xl:px-16">
         <section className="flex flex-col items-start gap-3 text-start sm:items-start sm:text-start">
           <Image
             src="/icon.ico"
-            alt="شعار فندق الجابري"
+            alt={t("common.logoAlt")}
             width={100}
             height={100}
             unoptimized
             className="h-20 w-20 translate-y-4 object-contain brightness-0 invert"
           />
-          <h2 className="text-xl font-bold tracking-wide">فندق الجابري</h2>
+          <h2 className="text-xl font-bold tracking-wide">{t("common.hotelName")}</h2>
           <div className="h-0.5 w-12 rounded-full bg-[#A8B9A5]" />
           <p className="max-w-xs text-sm leading-8 text-[#E8DED0]">
-            نسعى لتوفير تجربة إقامة مريحة ومميزة لضيوفنا.
+            {t("footer.tagline")}
           </p>
         </section>
 
-        <nav aria-label="روابط سريعة" className="flex flex-col items-start text-start sm:items-start sm:text-start">
-          <h2 className="mb-5 text-lg font-bold">روابط سريعة</h2>
+        <nav aria-label={t("footer.quickLinks")} className="flex flex-col items-start text-start sm:items-start sm:text-start">
+          <h2 className="mb-5 text-lg font-bold">{t("footer.quickLinks")}</h2>
           <ul className="flex flex-col items-start gap-4 text-sm text-[#E8DED0] sm:items-start">
-            <li><Link href="/" className="transition hover:text-white">الرئيسية</Link></li>
-            <li><Link href="/services" className="transition hover:text-white">خدماتنا</Link></li>
-            <li><Link href="/my-orders" className="transition hover:text-white">طلباتي</Link></li>
-            <li><Link href="/contact" className="transition hover:text-white">تواصل معنا</Link></li>
+            <li><Link href="/" className="transition hover:text-white">{t("nav.home")}</Link></li>
+            <li><Link href="/services" className="transition hover:text-white">{t("nav.services")}</Link></li>
+            <li><Link href="/my-orders" className="transition hover:text-white">{t("nav.myOrders")}</Link></li>
+            <li><Link href="/contact" className="transition hover:text-white">{t("nav.contact")}</Link></li>
           </ul>
         </nav>
 
         <section className="flex flex-col items-start text-start sm:items-start sm:text-start">
-          <h2 className="mb-5 text-lg font-bold">تواصل معنا</h2>
+          <h2 className="mb-5 text-lg font-bold">{t("nav.contact")}</h2>
           <div className="flex flex-col gap-5 text-sm text-[#E8DED0]">
             <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-3 transition hover:text-white">
               <LocationIcon />
-              <span>مكة المكرمة</span>
+              <span>{t("footer.location")}</span>
             </a>
             <a href={hotelPhone.href} className="inline-flex items-center gap-3 transition hover:text-white">
               <PhoneIcon />
@@ -111,13 +115,13 @@ export default function Footer() {
             </a>
             <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-3 transition hover:text-white">
               <MapIcon />
-              <span>موقعنا على الخريطة</span>
+              <span>{t("footer.mapLink")}</span>
             </a>
           </div>
         </section>
 
         <section className="flex flex-col items-start text-start sm:items-start sm:text-start">
-          <h2 className="mb-5 text-lg font-bold">تابعونا</h2>
+          <h2 className="mb-5 text-lg font-bold">{t("footer.followUs")}</h2>
           <ul className="flex flex-col gap-3 text-sm text-[#E8DED0]">
             {socialLinks.map((social) => (
               <li key={social.icon}>
@@ -139,7 +143,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-[#A8B9A5]/30 px-6 py-5 text-start text-sm text-[#E8DED0] sm:px-10 sm:text-center lg:px-16 xl:px-24">
-        © <CopyrightYear /> فندق الجابري. جميع الحقوق محفوظة.
+        © <CopyrightYear /> {t("common.hotelName")}. {t("footer.rights")}
       </div>
     </footer>
   );

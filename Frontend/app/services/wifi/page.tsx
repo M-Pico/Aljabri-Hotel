@@ -1,24 +1,54 @@
 
 "use client";
 
-import { useState } from "react";
-import { useLanguage, translateMessage } from "../../components/LanguageProvider";
+import { useEffect, useState } from "react";
+import { useLanguage } from "../../components/LanguageProvider";
+import { useGuestRoom } from "../../components/guest-room";
+import type { MessageKey } from "../../i18n";
+import { loadHotelInfo, type HotelInfo } from "../guest-api";
+
+// لا توجد قيم ثابتة هنا: اسم الشبكة وكلمة المرور والمواعيد والأرقام ورابط التقييم
+// تُقرأ من الباك إند (backend/.env ← config/hotel.php ← GET /api/hotel-info).
+const phoneLabels: { key: keyof HotelInfo["phones"]; label: MessageKey }[] = [
+  { key: "reception", label: "wifi.phoneReception" },
+  { key: "housekeeping", label: "wifi.phoneHousekeeping" },
+  { key: "laundry", label: "wifi.phoneLaundry" },
+  { key: "cafe", label: "wifi.phoneCafe" },
+];
 
 export default function WifiPage() {
-  const { language } = useLanguage();
+  const { t, te } = useLanguage();
+  const room = useGuestRoom();
   const [copied, setCopied] = useState(false);
+  const [info, setInfo] = useState<HotelInfo | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
-  const wifiName = "Aljabri_Hotel";
-  const wifiPassword = "12345678";
+  const token = room.status === "valid" ? room.token : null;
+  const waitingForRoom = room.status === "checking";
+  useEffect(() => {
+    if (waitingForRoom) return;
+    let live = true;
+    loadHotelInfo(token)
+      .then((value) => { if (live) { setInfo(value); setError(null); } })
+      .catch((e) => { if (live) setError(e); });
+    return () => { live = false; };
+  }, [token, waitingForRoom]);
+
+  const loading = !info && !error;
+  const wifiName = info?.wifi?.ssid ?? null;
+  const wifiPassword = info?.wifi?.password ?? null;
+  const roomVerified = !!info?.room_verified;
+  const pending = <span className="font-normal text-[#A19D92]">{t("wifi.pending")}</span>;
 
   async function copyPassword() {
+    if (!wifiPassword) return;
     try {
       await navigator.clipboard.writeText(wifiPassword);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2500);
     } catch {
       setCopied(false);
-      alert(translateMessage(language, "تعذر نسخ كلمة المرور. يرجى نسخها يدويًا."));
+      alert(t("wifi.copyFailed"));
     }
   }
 
@@ -30,10 +60,10 @@ export default function WifiPage() {
             STAY CONNECTED
           </span>
           <h1 className="mb-5 text-3xl font-bold text-[#234C45] md:text-5xl">
-            خدمة الواي فاي
+            {t("wifi.title")}
           </h1>
           <p className="mx-auto max-w-xl text-sm leading-8 text-[#77766F] md:text-base">
-            استمتع باتصال إنترنت مريح طوال فترة إقامتك، وابقَ على تواصل مع من تحب.
+            {t("wifi.intro")}
           </p>
         </div>
 
@@ -58,10 +88,10 @@ export default function WifiPage() {
             </div>
 
             <h2 className="relative mb-3 text-2xl font-bold">
-              اتصالك بالعالم
+              {t("wifi.heroTitle")}
             </h2>
             <p className="relative max-w-xs text-sm leading-7 text-white/70">
-              إنترنت متاح لراحتك، سواء للعمل أو الترفيه أو التواصل.
+              {t("wifi.heroText")}
             </p>
           </div>
 
@@ -71,15 +101,18 @@ export default function WifiPage() {
                 NETWORK DETAILS
               </p>
               <h3 className="text-xl font-bold text-[#234C45]">
-                بيانات شبكة الفندق
+                {t("wifi.detailsTitle")}
               </h3>
             </div>
 
+            {error ? <p role="alert" className="mb-5 rounded-2xl bg-red-50 p-4 text-sm text-red-700">{te(error, "wifi.loadFailed")}</p>
+              : !loading && !roomVerified && <p className="mb-5 rounded-2xl border border-dashed border-[#A8B9A5] bg-[#F0F3ED] p-4 text-sm leading-7 text-[#234C45]">{t("wifi.scanForCredentials")}</p>}
+
             <div className="mb-5 rounded-2xl border border-[#E8DED0] bg-[#F7F4ED] p-5">
-              <p className="mb-2 text-xs text-[#89877F]">اسم الشبكة</p>
+              <p className="mb-2 text-xs text-[#89877F]">{t("wifi.networkName")}</p>
               <div className="flex items-center justify-between gap-3">
                 <span dir="ltr" className="font-semibold text-[#234C45]">
-                  {wifiName}
+                  {loading ? "…" : wifiName ?? (roomVerified ? pending : "••••••")}
                 </span>
                 <span className="rounded-full bg-white px-3 py-1 text-xs text-[#234C45]">
                   Wi-Fi
@@ -88,39 +121,77 @@ export default function WifiPage() {
             </div>
 
             <div className="mb-7 rounded-2xl border border-[#E8DED0] bg-[#F7F4ED] p-5">
-              <p className="mb-2 text-xs text-[#89877F]">كلمة المرور</p>
+              <p className="mb-2 text-xs text-[#89877F]">{t("wifi.password")}</p>
               <div className="flex items-center justify-between gap-3">
                 <span dir="ltr" className="font-semibold tracking-wider text-[#234C45]">
-                  {wifiPassword}
+                  {loading ? "…" : wifiPassword ?? (roomVerified ? pending : "••••••••")}
                 </span>
                 <button
                   onClick={copyPassword}
+                  disabled={!wifiPassword}
                   className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
                     copied
                       ? "bg-[#A8B9A5] text-[#234C45]"
-                      : "bg-[#234C45] text-white hover:bg-[#315E54]"
+                      : "bg-[#234C45] text-white hover:bg-[#315E54] disabled:cursor-not-allowed disabled:opacity-40"
                   }`}
                 >
-                  {copied ? "✓ تم النسخ" : "نسخ كلمة المرور"}
+                  {copied ? t("wifi.copied") : t("wifi.copy")}
                 </button>
               </div>
             </div>
 
             <div className="rounded-2xl border border-[#E8DED0] px-5 py-5">
               <h4 className="mb-4 font-bold text-[#234C45]">
-                طريقة الاتصال
+                {t("wifi.howTo")}
               </h4>
               <ol className="space-y-3 text-sm leading-7 text-[#77766F]">
-                <li>١. افتح إعدادات Wi-Fi في جهازك.</li>
-                <li>٢. اختر اسم شبكة الفندق.</li>
-                <li>٣. انسخ كلمة المرور والصقها للاتصال.</li>
+                <li>{t("wifi.step1")}</li>
+                <li>{t("wifi.step2")}</li>
+                <li>{t("wifi.step3")}</li>
               </ol>
             </div>
 
             <p className="mt-6 text-center text-xs leading-6 text-[#A19D92]">
-              لأي استفسار أو مساعدة، يسعد فريق الاستقبال بخدمتكم.
+              {t("wifi.help")}
             </p>
           </div>
+        </div>
+
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
+          <section className="rounded-[30px] bg-white p-7 shadow-[0_15px_50px_rgba(35,76,69,0.06)] md:p-9">
+            <p className="mb-3 text-xs font-semibold tracking-wider text-[#A8B9A5]">YOUR STAY</p>
+            <h3 className="mb-6 text-xl font-bold text-[#234C45]">{t("wifi.stayTitle")}</h3>
+            <div className="rounded-2xl border border-[#E8DED0] bg-[#F7F4ED] p-5">
+              <p className="mb-2 text-xs text-[#89877F]">{t("wifi.checkOut")}</p>
+              <p className="text-lg font-semibold text-[#234C45]">
+                {loading ? "…" : info?.check_out_time ? <span>{t("wifi.checkOutValue", { time: info.check_out_time })}</span> : pending}
+              </p>
+            </div>
+
+            <h4 className="mb-4 mt-8 font-bold text-[#234C45]">{t("wifi.contactsTitle")}</h4>
+            <ul className="divide-y divide-[#F0ECE3]">
+              {phoneLabels.map(({ key, label }) => {
+                const phone = info?.phones?.[key] ?? null;
+                return <li key={key} className="flex items-center justify-between gap-3 py-3 text-sm">
+                  <span className="text-[#77766F]">{t(label)}</span>
+                  {loading ? <span>…</span> : phone
+                    ? <a dir="ltr" href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="rounded-xl bg-[#F0F3ED] px-4 py-2 font-semibold text-[#234C45] hover:bg-[#DDE5D8]" aria-label={`${t("wifi.call")} ${t(label)}`}>{phone}</a>
+                    : <span className="text-xs">{pending}</span>}
+                </li>;
+              })}
+            </ul>
+          </section>
+
+          <section className="flex flex-col justify-between rounded-[30px] bg-[#234C45] p-7 text-white md:p-9">
+            <div>
+              <p className="mb-3 text-xs font-semibold tracking-wider text-[#A8B9A5]">YOUR FEEDBACK</p>
+              <h3 className="mb-4 text-xl font-bold">{t("wifi.reviewTitle")}</h3>
+              <p className="text-sm leading-7 text-white/75">{t("wifi.reviewText")}</p>
+            </div>
+            {info?.review_url
+              ? <a href={info.review_url} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex items-center justify-center gap-2 rounded-xl bg-[#A8B9A5] px-6 py-4 text-sm font-bold text-[#234C45] transition hover:bg-[#DDE5D8]">★ {t("wifi.reviewButton")}</a>
+              : <p className="mt-8 rounded-xl border border-white/20 px-6 py-4 text-center text-sm text-white/60">{loading ? "…" : t("wifi.pending")}</p>}
+          </section>
         </div>
       </div>
     </main>

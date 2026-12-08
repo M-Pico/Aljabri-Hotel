@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 import SiteLayout from "./components/SiteLayout";
 
+// العنوان والوصف يُعرضان من LanguageProvider (بلغة الزائر) ومن تخطيط الإدارة،
+// لذلك لا يُحددان هنا حتى لا تعيد Next.js كتابتهما بالعربية بعد التحميل.
 export const metadata: Metadata = {
-  title: "فندق الجابري",
-  description: "إقامة مريحة وخدمات فندقية في مكان واحد.",
   icons: {
     icon: "/icon.ico",
   },
