@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 import { useLanguage } from "../components/LanguageProvider";
+import { ProcessingTimeBadge, usePublicHotelInfo } from "../components/hotel-info";
 import type { MessageKey } from "../i18n";
+import type { ProcessingKind } from "./guest-api";
 
-const services: { number: string; title: MessageKey; description: MessageKey; image: string; href: string }[] = [
+const services: { number: string; title: MessageKey; description: MessageKey; image: string; href: string; eta?: ProcessingKind; review?: true }[] = [
     {
         number: "01",
         title: "service.rooms",
         description: "services.roomsDesc",
         image: "ser2.png",
         href: "/services/rooms",
+        eta: "rooms",
     },
     {
         number: "02",
@@ -18,6 +21,7 @@ const services: { number: string; title: MessageKey; description: MessageKey; im
         description: "services.laundryDesc",
         image: "ser1.png",
         href: "/services/laundry",
+        eta: "laundry",
     },
     {
         number: "03",
@@ -25,6 +29,7 @@ const services: { number: string; title: MessageKey; description: MessageKey; im
         description: "services.cafeDesc",
         image: "ser3.png",
         href: "/services/cafe",
+        eta: "cafe",
     },
     {
         number: "04",
@@ -38,7 +43,9 @@ const services: { number: string; title: MessageKey; description: MessageKey; im
         title: "service.review",
         description: "services.reviewDesc",
         image: "ser5.png",
-        href: "https://www.google.com/maps",
+        // رابط التقييم الفعلي من HOTEL_REVIEW_URL؛ إن لم يُضبط تُفتح صفحة الإقامة التي تعرض قسم التقييم.
+        href: "/services/wifi",
+        review: true,
     },
     {
         number: "06",
@@ -51,6 +58,8 @@ const services: { number: string; title: MessageKey; description: MessageKey; im
 
 export default function ServicesPage() {
     const { t } = useLanguage();
+    const hotel = usePublicHotelInfo();
+    const reviewUrl = hotel.info?.review_url ?? null;
     return (
         <main className="min-h-screen bg-[#F7F4ED] px-5 py-16 md:px-10 md:py-20">
             <div className="mx-auto max-w-7xl">
@@ -105,10 +114,13 @@ export default function ServicesPage() {
                                     {t(service.description)}
                                 </p>
 
+                                {service.eta && <ProcessingTimeBadge kind={service.eta} className="mt-4" />}
+
                                 {/* زر اكتشاف الخدمة */}
                                 <div className="mt-6 border-t border-[#E8DED0] pt-5">
                                     <Link
-                                        href={service.href}
+                                        href={service.review && reviewUrl ? reviewUrl : service.href}
+                                        {...(service.review && reviewUrl ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                                         className="flex items-center justify-between text-sm font-semibold text-[#234C45] transition-colors duration-300 hover:text-[#A8B9A5]"
                                     >
                                         <span>{t("common.exploreService")}</span>

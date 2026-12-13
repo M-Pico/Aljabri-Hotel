@@ -1,20 +1,21 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import { useLanguage } from "../../components/LanguageProvider";
 import { useGuestRoom } from "../../components/guest-room";
-import type { MessageKey } from "../../i18n";
+import { HotelPhoneList } from "../../components/hotel-info";
 import { loadHotelInfo, type HotelInfo } from "../guest-api";
 
 // لا توجد قيم ثابتة هنا: اسم الشبكة وكلمة المرور والمواعيد والأرقام ورابط التقييم
 // تُقرأ من الباك إند (backend/.env ← config/hotel.php ← GET /api/hotel-info).
-const phoneLabels: { key: keyof HotelInfo["phones"]; label: MessageKey }[] = [
-  { key: "reception", label: "wifi.phoneReception" },
-  { key: "housekeeping", label: "wifi.phoneHousekeeping" },
-  { key: "laundry", label: "wifi.phoneLaundry" },
-  { key: "cafe", label: "wifi.phoneCafe" },
-];
+
+/** نص رمز QR للواي فاي بالصيغة القياسية التي تفهمها كاميرات iOS وAndroid. */
+function wifiQrPayload(ssid: string, password: string) {
+  // الأحرف \ ; , : " لها معنى في الصيغة، فتُسبق بشرطة مائلة عكسية.
+  const escape = (value: string) => value.replace(/([\\;,:"])/g, "\\$1");
+  return `WIFI:T:WPA;S:${escape(ssid)};P:${escape(password)};;`;
+}
 
 export default function WifiPage() {
   const { t, te } = useLanguage();
@@ -39,6 +40,19 @@ export default function WifiPage() {
   const wifiPassword = info?.wifi?.password ?? null;
   const roomVerified = !!info?.room_verified;
   const pending = <span className="font-normal text-[#A19D92]">{t("wifi.pending")}</span>;
+
+  // يُولَّد رمز QR محليًا في المتصفح (مكتبة qrcode)، فلا تُرسل كلمة المرور لأي خدمة خارجية.
+  const qrPayload = wifiName && wifiPassword ? wifiQrPayload(wifiName, wifiPassword) : null;
+  const [qr, setQr] = useState<{ payload: string; src: string } | null>(null);
+  useEffect(() => {
+    if (!qrPayload) return;
+    let live = true;
+    QRCode.toDataURL(qrPayload, { width: 360, margin: 1, errorCorrectionLevel: "M" })
+      .then((src) => { if (live) setQr({ payload: qrPayload, src }); })
+      .catch(() => { if (live) setQr(null); });
+    return () => { live = false; };
+  }, [qrPayload]);
+  const qrSrc = qr && qr.payload === qrPayload ? qr.src : null;
 
   async function copyPassword() {
     if (!wifiPassword) return;
@@ -72,27 +86,35 @@ export default function WifiPage() {
             <div className="absolute -end-16 -top-16 h-56 w-56 rounded-full border border-white/10" />
             <div className="absolute -bottom-24 -start-16 h-64 w-64 rounded-full border border-white/10" />
 
-            <div className="relative mb-7 flex h-28 w-28 items-center justify-center rounded-full border border-white/20 bg-white/10">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.3"
-                className="h-14 w-14"
-              >
-                <path d="M2 8.8a15.5 15.5 0 0 1 20 0" />
-                <path d="M5 12a11 11 0 0 1 14 0" />
-                <path d="M8.5 15.5a5.5 5.5 0 0 1 7 0" />
-                <circle cx="12" cy="19" r="1" fill="currentColor" />
-              </svg>
-            </div>
+            {qrSrc ? <>
+              <div className="relative mb-6 rounded-2xl bg-white p-3 shadow-lg">
+                <img src={qrSrc} alt={t("wifi.qrAlt", { ssid: wifiName ?? "" })} width={208} height={208} className="h-52 w-52" />
+              </div>
+              <h2 className="relative mb-3 text-2xl font-bold">{t("wifi.qrTitle")}</h2>
+              <p className="relative max-w-xs text-sm leading-7 text-white/70">{t("wifi.qrHint")}</p>
+            </> : <>
+              <div className="relative mb-7 flex h-28 w-28 items-center justify-center rounded-full border border-white/20 bg-white/10">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                  className="h-14 w-14"
+                >
+                  <path d="M2 8.8a15.5 15.5 0 0 1 20 0" />
+                  <path d="M5 12a11 11 0 0 1 14 0" />
+                  <path d="M8.5 15.5a5.5 5.5 0 0 1 7 0" />
+                  <circle cx="12" cy="19" r="1" fill="currentColor" />
+                </svg>
+              </div>
 
-            <h2 className="relative mb-3 text-2xl font-bold">
-              {t("wifi.heroTitle")}
-            </h2>
-            <p className="relative max-w-xs text-sm leading-7 text-white/70">
-              {t("wifi.heroText")}
-            </p>
+              <h2 className="relative mb-3 text-2xl font-bold">
+                {t("wifi.heroTitle")}
+              </h2>
+              <p className="relative max-w-xs text-sm leading-7 text-white/70">
+                {t("wifi.heroText")}
+              </p>
+            </>}
           </div>
 
           <div className="px-6 py-10 md:px-10 md:py-12">
@@ -169,17 +191,7 @@ export default function WifiPage() {
             </div>
 
             <h4 className="mb-4 mt-8 font-bold text-[#234C45]">{t("wifi.contactsTitle")}</h4>
-            <ul className="divide-y divide-[#F0ECE3]">
-              {phoneLabels.map(({ key, label }) => {
-                const phone = info?.phones?.[key] ?? null;
-                return <li key={key} className="flex items-center justify-between gap-3 py-3 text-sm">
-                  <span className="text-[#77766F]">{t(label)}</span>
-                  {loading ? <span>…</span> : phone
-                    ? <a dir="ltr" href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="rounded-xl bg-[#F0F3ED] px-4 py-2 font-semibold text-[#234C45] hover:bg-[#DDE5D8]" aria-label={`${t("wifi.call")} ${t(label)}`}>{phone}</a>
-                    : <span className="text-xs">{pending}</span>}
-                </li>;
-              })}
-            </ul>
+            <HotelPhoneList phones={info?.phones} loading={loading} />
           </section>
 
           <section className="flex flex-col justify-between rounded-[30px] bg-[#234C45] p-7 text-white md:p-9">

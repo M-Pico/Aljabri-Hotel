@@ -6,6 +6,7 @@ import {
   DEFAULT_LANGUAGE,
   formatDateTime,
   formatNumber,
+  formatProcessingTime,
   isLanguageCode,
   languageInfo,
   languages,
@@ -15,6 +16,7 @@ import {
   translateValue,
   type LanguageCode,
   type MessageKey,
+  type ProcessingTime,
   type ServiceTranslations,
   type TranslateParams,
 } from "../i18n";
@@ -43,6 +45,7 @@ type LanguageContextValue = {
   te: (error: unknown, fallback: MessageKey) => string;
   formatNumber: (value: number) => string;
   formatDateTime: (value: string | Date) => string;
+  processingTime: (eta: ProcessingTime) => string;
   serviceName: (service: { name: string; translations?: ServiceTranslations }) => string;
   serviceDescription: (service: { name: string; description?: string | null; translations?: ServiceTranslations }) => string;
 };
@@ -56,6 +59,7 @@ function buildContext(language: LanguageCode, setLanguage: (language: LanguageCo
     te: (error, fallback) => translateError(language, error, fallback),
     formatNumber: (value) => formatNumber(language, value),
     formatDateTime: (value) => formatDateTime(language, value),
+    processingTime: (eta) => formatProcessingTime(language, eta),
     serviceName: (service) => localizedServiceField(language, service, "name"),
     serviceDescription: (service) => localizedServiceField(language, service, "description"),
   };

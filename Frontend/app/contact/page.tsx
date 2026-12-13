@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useLanguage } from "../components/LanguageProvider";
 import { markGuestRoomInvalid, useGuestRoom } from "../components/guest-room";
+import { HotelPhoneList, usePublicHotelInfo } from "../components/hotel-info";
 import type { MessageKey } from "../i18n";
 
 // قيمة الموضوع تُحفظ بالعربية في لوحة الإدارة، والتسمية تُعرض بلغة النزيل.
@@ -19,6 +20,8 @@ export default function ContactPage() {
   // الغرفة تُربط من رمز QR الموثّق (token) فيتحقق منه الخادم ويحفظ room_id؛ لا يُكتب رقمها يدويًا في حقل الهاتف.
   const room = useGuestRoom();
   const roomToken = room.status === "valid" ? room.token : null;
+  // أرقام الأقسام والبريد من backend/.env عبر GET /api/hotel-info (لا أرقام ثابتة في الكود).
+  const hotel = usePublicHotelInfo();
   const [sending,setSending]=useState(false); const [notice,setNotice]=useState("");
   async function send(event:FormEvent<HTMLFormElement>){event.preventDefault();setSending(true);setNotice("");const formElement=event.currentTarget;const form=new FormData(formElement);const payload={name:String(form.get("name")||""),phone:String(form.get("phone")||""),email:String(form.get("email")||"")||null,subject:String(form.get("subject")||""),message:String(form.get("message")||""),...(roomToken?{token:roomToken}:{})};try{const api=(process.env.NEXT_PUBLIC_API_URL||"http://127.0.0.1:8000/api").replace(/\/$/,"");const response=await fetch(`${api}/contact`,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await response.json().catch(()=>null);if(response.status===403&&roomToken){markGuestRoomInvalid();throw Error(t("common.invalidRoomToken"))}if(!response.ok)throw Error(data?.message||t("contact.sendFailed"));setNotice(t("contact.sent"));formElement.reset()}catch(e){setNotice(e instanceof Error?e.message:t("common.connectionFailed"))}finally{setSending(false)}}
   return (
@@ -70,11 +73,9 @@ export default function ContactPage() {
 
               <div className="border-b border-white/15 pb-6">
                 <p className="mb-2 text-xs text-[#A8B9A5]">
-                  {t("contact.phone")}
+                  {t("contact.phonesTitle")}
                 </p>
-                <p className="text-sm text-[#E8DED0]">
-                  {t("contact.phonePending")}
-                </p>
+                <HotelPhoneList phones={hotel.info?.phones} loading={hotel.loading} tone="dark" />
               </div>
 
               <div className="border-b border-white/15 pb-6">
@@ -82,7 +83,9 @@ export default function ContactPage() {
                   {t("contact.email")}
                 </p>
                 <p className="text-sm text-[#E8DED0]">
-                  {t("contact.emailPending")}
+                  {hotel.info?.email
+                    ? <a dir="ltr" href={`mailto:${hotel.info.email}`} className="underline-offset-4 hover:underline">{hotel.info.email}</a>
+                    : hotel.loading ? "…" : t("contact.emailPending")}
                 </p>
               </div>
 

@@ -69,6 +69,31 @@ class GuestInfoAndNotificationsTest extends TestCase
             ->assertJsonPath('check_out_time', null);
     }
 
+    public function test_hotel_info_returns_department_phones_email_and_processing_times(): void
+    {
+        config([
+            'hotel.phones.security' => '300',
+            'hotel.phones.emergency' => '911',
+            'hotel.email' => 'info@example.test',
+            'hotel.processing_times' => ['rooms' => '20-30', 'laundry' => '1440', 'cafe' => 'soon'],
+        ]);
+
+        $this->getJson('/api/hotel-info')
+            ->assertOk()
+            ->assertJsonPath('phones.security', '300')
+            ->assertJsonPath('phones.emergency', '911')
+            ->assertJsonPath('email', 'info@example.test')
+            ->assertJsonPath('processing_times.rooms', ['min' => 20, 'max' => 30])
+            ->assertJsonPath('processing_times.laundry', ['min' => 1440, 'max' => 1440])
+            ->assertJsonPath('processing_times.cafe', null);
+
+        config(['hotel.email' => 'not-an-email', 'hotel.processing_times.rooms' => '30-10']);
+
+        $this->getJson('/api/hotel-info')
+            ->assertJsonPath('email', null)
+            ->assertJsonPath('processing_times.rooms', null);
+    }
+
     public function test_contact_links_room_from_token_and_ignores_raw_room_id(): void
     {
         $room = $this->room();

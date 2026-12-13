@@ -29,6 +29,19 @@ return [
         'housekeeping' => env('HOTEL_PHONE_HOUSEKEEPING'),
         'laundry' => env('HOTEL_PHONE_LAUNDRY'),
         'cafe' => env('HOTEL_PHONE_CAFE'),
+        'security' => env('HOTEL_PHONE_SECURITY'),
+        'emergency' => env('HOTEL_PHONE_EMERGENCY'),
+    ],
+
+    // البريد الإلكتروني للفندق في صفحة التواصل
+    'email' => env('HOTEL_EMAIL'),
+
+    // أوقات المعالجة المتوقعة لكل قسم، بالدقائق: نطاق مثل "20-30" أو قيمة واحدة مثل "1440".
+    // القيم الافتراضية تقديرية؛ عدّلها من .env لتطابق تشغيل الفندق الفعلي.
+    'processing_times' => [
+        'rooms' => env('HOTEL_ETA_ROOMS', '20-30'),
+        'laundry' => env('HOTEL_ETA_LAUNDRY', '1440'),
+        'cafe' => env('HOTEL_ETA_CAFE', '15-20'),
     ],
 
     // رابط التقييم الفعلي (Google Maps / Booking ...). يجب أن يبدأ بـ https://

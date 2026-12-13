@@ -53,6 +53,19 @@ export function formatDateTime(language: LanguageCode, value: string | Date) {
   return new Date(value).toLocaleString(languageInfo(language).intl);
 }
 
+/** وقت معالجة متوقع بالدقائق كما يعيده GET /api/hotel-info. */
+export type ProcessingTime = { min: number; max: number };
+
+/** يعرض وقت المعالجة بلغة النزيل: بالساعات إن كان من مضاعفات 60 دقيقة، وإلا بالدقائق. */
+export function formatProcessingTime(language: LanguageCode, eta: ProcessingTime) {
+  const inHours = eta.min >= 60 && eta.min % 60 === 0 && eta.max % 60 === 0;
+  const unit = inHours ? 60 : 1;
+  const min = formatNumber(language, eta.min / unit);
+  const max = formatNumber(language, eta.max / unit);
+  if (eta.min === eta.max) return translate(language, inHours ? "eta.hours" : "eta.minutes", { n: max });
+  return translate(language, inHours ? "eta.hoursRange" : "eta.minutesRange", { min, max });
+}
+
 /** ترجمات الخدمة المخزنة في قاعدة البيانات (عمود translations). */
 export type ServiceTranslations = Partial<Record<Exclude<LanguageCode, "ar">, { name?: string | null; description?: string | null }>> | null;
 

@@ -1,4 +1,4 @@
-import type { ServiceTranslations } from "../i18n";
+import type { ProcessingTime, ServiceTranslations } from "../i18n";
 
 export const GUEST_API = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api").replace(/\/$/, "");
 
@@ -65,8 +65,21 @@ export type HotelInfo = {
   wifi: { ssid: string | null; password: string | null } | null;
   room_verified: boolean;
   check_out_time: string | null;
-  phones: Partial<Record<"reception" | "housekeeping" | "laundry" | "cafe", string | null>>;
+  phones: Partial<Record<HotelPhoneKey, string | null>>;
+  email: string | null;
+  /** أوقات المعالجة المتوقعة بالدقائق لكل قسم؛ null إن لم تُضبط. */
+  processing_times: Partial<Record<ProcessingKind, ProcessingTime | null>>;
   review_url: string | null;
+};
+
+export type HotelPhoneKey = "reception" | "housekeeping" | "laundry" | "cafe" | "security" | "emergency";
+export type ProcessingKind = "rooms" | "laundry" | "cafe";
+
+/** نوع الطلب المحفوظ بالعربية ← قسم وقت المعالجة. */
+export const processingKindByOrderType: Record<string, ProcessingKind | undefined> = {
+  "خدمات الغرف": "rooms",
+  "المغسلة": "laundry",
+  "الكافيه": "cafe",
 };
 
 export async function loadHotelInfo(token: string | null): Promise<HotelInfo> {

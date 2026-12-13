@@ -58,6 +58,24 @@ Route::middleware('throttle:guest-read')->group(function () {
         $roomValid = !empty($data['token'])
             && Room::where('qr_token', $data['token'])->exists();
 
+        // "20-30" ← {min:20,max:30} و"45" ← {min:45,max:45}؛ أي صيغة أخرى تُهمل (null)
+        $eta = function ($value) {
+            if (!is_string($value) && !is_int($value)) {
+                return null;
+            }
+            if (!preg_match('/^\s*(\d{1,5})\s*(?:-\s*(\d{1,5})\s*)?$/', (string) $value, $m)) {
+                return null;
+            }
+            $min = (int) $m[1];
+            $max = isset($m[2]) && $m[2] !== '' ? (int) $m[2] : $min;
+            return $min >= 1 && $max >= $min ? ['min' => $min, 'max' => $max] : null;
+        };
+
+        $email = $clean(config('hotel.email'));
+        if ($email && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $email = null;
+        }
+
         $reviewUrl = $clean(config('hotel.review_url'));
         if ($reviewUrl && !str_starts_with($reviewUrl, 'https://')) {
             $reviewUrl = null;
@@ -71,6 +89,8 @@ Route::middleware('throttle:guest-read')->group(function () {
             'room_verified' => $roomValid,
             'check_out_time' => $clean(config('hotel.check_out_time')),
             'phones' => array_map($clean, (array) config('hotel.phones', [])),
+            'email' => $email,
+            'processing_times' => array_map($eta, (array) config('hotel.processing_times', [])),
             'review_url' => $reviewUrl,
         ]);
     });
